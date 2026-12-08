@@ -1,0 +1,45 @@
+{
+  "$schema": "https://homelab-ngx.com/schema/stack-1.json",
+  "version": "1.1",
+  "name": "mariadb",
+  "description": "MariaDB relational database server for LAN clients.",
+  "nixpkgs": "nixos-unstable",
+  "services": [
+    {
+      "unit": "mysql.service",
+      "label": "MariaDB",
+      "description": "MariaDB server is a community developed fork of MySQL server.",
+      "upstream": "https://mariadb.org",
+      "icon": "mariadb",
+      "package": "config.services.mysql.package",
+      "with": ["mariadb-configure.service"]
+    }
+  ],
+  "grants": {
+    "ports": [
+      { "port": 3306, "from": ["lan", "$MARIADB_CLIENTS"], "reason": "MariaDB connections from the LAN and optional extra clients." }
+    ]
+  },
+  "variables": [
+    {
+      "name": "MARIADB_ROOT_PASSWORD",
+      "kind": "secret",
+      "required": true,
+      "description": "Password for the root account. Applied on every start."
+    },
+    {
+      "name": "MARIADB_DATABASES",
+      "kind": "env",
+      "description": "Optional comma- or space-separated list of databases to create on start. Existing databases are never dropped."
+    },
+    {
+      "name": "MARIADB_CLIENTS",
+      "kind": "address",
+      "description": "Who else may connect on port 3306, besides the LAN: the VPN, the tailnet or other addresses."
+    }
+  ],
+  "backup": {
+    "prepare": "mariadb-dump.service",
+    "folders": [{ "label": "Database dumps", "path": "/var/backup/mariadb" }]
+  }
+}
